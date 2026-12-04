@@ -264,6 +264,41 @@ class SaleCartPageController extends GetxController {
         nilai: childWristbandControllers.map((c) => c.text).toList(),
       );
 
+  // Lokasi RFID/MIFARE: isian Alamat/Lokasi diganti nomor gelang pendamping,
+  // satu per tiket playground yang berpendamping. Indeksnya sejajar dengan
+  // childNameControllers.
+  final List<TextEditingController> companionWristbandControllers = [];
+
+  TextEditingController companionWristbandControllerAt(int index) {
+    while (companionWristbandControllers.length <= index) {
+      companionWristbandControllers.add(TextEditingController());
+    }
+    return companionWristbandControllers[index];
+  }
+
+  List<int> get posisiPendamping => noGelangUtil.posisiBerpendamping([
+        for (final e in ticketList)
+          if (e.ticket?.isPlayground == true)
+            (qty: e.qtyOrder ?? 0, pendamping: e.ticket!.pakaiPendamping),
+      ]);
+
+  bool get pakaiNoGelangPendamping =>
+      needChildNames && pakaiNoGelang && posisiPendamping.isNotEmpty;
+
+  /// Sepanjang tiket playground; posisi tanpa pendamping dikirim kosong.
+  List<String> get companionWristbandNos {
+    final berpendamping = posisiPendamping.toSet();
+    return noGelangUtil.daftar(
+      jumlah: playgroundTicketQty,
+      nilai: List.generate(
+        playgroundTicketQty,
+        (i) => berpendamping.contains(i)
+            ? companionWristbandControllerAt(i).text
+            : '',
+      ),
+    );
+  }
+
   /// Dibaca ulang setiap membuka pembayaran, supaya perubahan di back office
   /// berlaku tanpa logout. Gagal memuat = pilihan terakhir dipertahankan.
   Future<void> muatJenisKodeLokasi() async {
@@ -296,6 +331,10 @@ class SaleCartPageController extends GetxController {
       c.dispose();
     }
     childWristbandControllers.clear();
+    for (final c in companionWristbandControllers) {
+      c.dispose();
+    }
+    companionWristbandControllers.clear();
   }
 
   // ── Tiket Bundling Merchandise ───────────────────────────────────────────

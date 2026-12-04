@@ -471,11 +471,14 @@ class SalePageController extends GetxController
       }
     }
     if (isValid && saleCart.needChildNames && saleCart.pakaiNoGelang) {
-      if (noGelangUtil.adaGanda(saleCart.childWristbandNos)) {
+      if (noGelangUtil.adaGanda([
+        ...saleCart.childWristbandNos,
+        ...saleCart.companionWristbandNos,
+      ])) {
         isValid = false;
         alert.error(
           'No Gelang Ganda',
-          'Satu nomor gelang diisi untuk lebih dari satu anak.',
+          'Satu nomor gelang diisi untuk lebih dari satu orang.',
         );
       }
     }
@@ -879,7 +882,15 @@ class SalePageController extends GetxController
       orderReffno: null,
       orderMemberNo: memberNo.text,
       orderTotalItem: countTotal,
-      custAddres: alamatController.text.isEmpty ? ' ' : alamatController.text,
+      // Saat kotaknya diganti no gelang pendamping, sisa ketikan alamat yang
+      // sudah tersembunyi tidak ikut terkirim.
+      custAddres: saleCartPageController.pakaiNoGelangPendamping ||
+              alamatController.text.isEmpty
+          ? ' '
+          : alamatController.text,
+      companionWristbandNos: saleCartPageController.pakaiNoGelangPendamping
+          ? saleCartPageController.companionWristbandNos
+          : null,
       orderVoucherDesc:
           keteranganVoucher.text.isEmpty ? ' ' : keteranganVoucher.text,
       // orderTotalItem: totalOrderQty.value,

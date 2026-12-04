@@ -14,7 +14,20 @@ class NoGelangUtil {
         jumlah, (i) => i < nilai.length ? bersihkan(nilai[i]) : '');
   }
 
-  /// Satu gelang dipakai dua anak. Isian kosong tidak dihitung.
+  /// Posisi tiket (urut per unit) yang punya pendamping. [tiket] = isi keranjang
+  /// playground, urut seperti dikirim ke server.
+  List<int> posisiBerpendamping(List<({int qty, bool pendamping})> tiket) {
+    final hasil = <int>[];
+    var posisi = 0;
+    for (final t in tiket) {
+      for (var i = 0; i < t.qty; i++, posisi++) {
+        if (t.pendamping) hasil.add(posisi);
+      }
+    }
+    return hasil;
+  }
+
+  /// Satu gelang dipakai dua orang. Isian kosong tidak dihitung.
   bool adaGanda(List<String> nomor) {
     final terisi = nomor
         .map((n) => bersihkan(n).toUpperCase())
