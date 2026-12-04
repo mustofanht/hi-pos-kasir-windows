@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:jaya_propertiy/app/utils/common/app_common.dart';
 import 'package:jaya_propertiy/app/utils/common/display_util.dart';
 import 'package:jaya_propertiy/app/utils/common/logger_util.dart';
+import 'package:jaya_propertiy/app/utils/common/no_gelang_util.dart';
 import 'package:jaya_propertiy/app/utils/common/otorisasi_util.dart';
 import 'package:jaya_propertiy/app/utils/common/tanggal_lahir_util.dart';
 import 'package:jaya_propertiy/app/utils/constant/string_constant.dart';
@@ -243,6 +245,35 @@ class SaleCartPageController extends GetxController {
         nilai: childDobList,
       );
 
+  // Lokasi RFID/MIFARE: isian tanggal lahir diganti nomor gelang anak. Satu
+  // gelang per tiket, juga saat applyNameForAll aktif - nama boleh sama, gelang
+  // tidak.
+  bool pakaiNoGelang = false;
+
+  final List<TextEditingController> childWristbandControllers = [];
+
+  TextEditingController childWristbandControllerAt(int index) {
+    while (childWristbandControllers.length <= index) {
+      childWristbandControllers.add(TextEditingController());
+    }
+    return childWristbandControllers[index];
+  }
+
+  List<String> get childWristbandNos => noGelangUtil.daftar(
+        jumlah: playgroundTicketQty,
+        nilai: childWristbandControllers.map((c) => c.text).toList(),
+      );
+
+  /// Dibaca ulang setiap membuka pembayaran, supaya perubahan di back office
+  /// berlaku tanpa logout. Gagal memuat = pilihan terakhir dipertahankan.
+  Future<void> muatJenisKodeLokasi() async {
+    if (!needChildNames) return;
+    final user = await common.getUser(authToken: _authToken);
+    if (user?.locationTicketCodeType == null) return;
+    pakaiNoGelang = user!.pakaiKartuGelang;
+    update();
+  }
+
   bool validateChildNames() {
     if (!needChildNames) return true;
     if (applyNameForAll.value) {
@@ -261,6 +292,10 @@ class SaleCartPageController extends GetxController {
     }
     childNameControllers.clear();
     childDobList.clear();
+    for (final c in childWristbandControllers) {
+      c.dispose();
+    }
+    childWristbandControllers.clear();
   }
 
   // ── Tiket Bundling Merchandise ───────────────────────────────────────────
@@ -1048,6 +1083,7 @@ class SaleCartPageController extends GetxController {
         );
         return;
       }
+      await muatJenisKodeLokasi();
       salePageController.doPrepared();
       salePageController.totalOrderQty(totalOrderQty.value);
       salePageController.totalOrderAmnt(finalTotalOrderAmt.value);

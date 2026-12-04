@@ -88,6 +88,41 @@ class _SalePaymentPageState extends State<SalePaymentPage> {
       );
     }
 
+    // Lokasi RFID/MIFARE. Reader kartu mengetik nomornya lalu menekan Enter,
+    // jadi Enter diarahkan ke kotak berikutnya.
+    Widget kotakNoGelang(SaleCartPageController cart, int i) {
+      return CustomTextBox(
+        height: layoutStyle.blockVertical * 6.5,
+        margin: EdgeInsets.symmetric(
+          horizontal: layoutStyle.defaultMargin,
+          vertical: layoutStyle.defaultMargin / 4,
+        ),
+        obscureText: false,
+        border: Border.all(
+          color: colorStyle.grey,
+          width: 1,
+        ),
+        borderRadius: BorderRadius.circular(
+          layoutStyle.defaultMargin / 2,
+        ),
+        label: Text(
+          'No Gelang Anak ${i + 1}',
+          style: textStyle.greyText.copyWith(
+            fontSize: fontSize.small,
+          ),
+        ),
+        controller: cart.childWristbandControllerAt(i),
+        decoration: InputDecoration(
+          hintText: 'Tap / tulis no gelang',
+          hintStyle: textStyle.greyText,
+          border: InputBorder.none,
+        ),
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.next,
+        maxLength: 50,
+      );
+    }
+
     Widget cardPayment(CustomIdNameEntity element) {
       if (element.id == null) {
         return Container();
@@ -543,7 +578,8 @@ class _SalePaymentPageState extends State<SalePaymentPage> {
                                   autoRemove: false,
                                   builder: (cart) {
                                     if (!cart.needChildNames ||
-                                        !cart.applyNameForAll.value) {
+                                        !cart.applyNameForAll.value ||
+                                        cart.pakaiNoGelang) {
                                       return const SizedBox.shrink();
                                     }
                                     return kotakTanggalLahir(
@@ -861,15 +897,24 @@ class _SalePaymentPageState extends State<SalePaymentPage> {
                                         ),
                                       ),
                                       Expanded(
-                                        child: kotakTanggalLahir(
-                                          label: 'Tgl Lahir ${i + 1}',
-                                          nilai: cart.childDobAt(i),
-                                          onPilih: (nilai) =>
-                                              cart.setChildDob(i, nilai),
-                                        ),
+                                        child: cart.pakaiNoGelang
+                                            ? kotakNoGelang(cart, i)
+                                            : kotakTanggalLahir(
+                                                label: 'Tgl Lahir ${i + 1}',
+                                                nilai: cart.childDobAt(i),
+                                                onPilih: (nilai) =>
+                                                    cart.setChildDob(i, nilai),
+                                              ),
                                       ),
                                     ],
                                   ),
+                                ),
+                              // "Sama untuk semua" hanya menyamakan nama; tiap
+                              // anak tetap memakai gelangnya sendiri.
+                              if (samaSemua && cart.pakaiNoGelang)
+                                ...List.generate(
+                                  cart.playgroundTicketQty,
+                                  (i) => kotakNoGelang(cart, i),
                                 ),
                               SizedBox(height: layoutStyle.defaultMargin / 2),
                             ],

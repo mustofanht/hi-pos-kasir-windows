@@ -40,6 +40,10 @@ class OrderModel {
   /// lahir memang opsional, jadi daftar ini boleh berisi string kosong.
   List<String>? childDobs;
 
+  /// Playground di lokasi RFID/MIFARE: nomor gelang anak per tiket berbayar,
+  /// urut & sepanjang [childNames]. Elemen kosong = tidak diisi.
+  List<String>? childWristbandNos;
+
   /// Booking lapangan per jam. Kosong/null untuk order non-lapangan (blok
   /// aditif di backend — order biasa tidak terpengaruh).
   List<OrderBookedModel>? trnOrderBookeds;
@@ -108,6 +112,7 @@ class OrderModel {
     this.listCreateTicket,
     this.childNames,
     this.childDobs,
+    this.childWristbandNos,
     this.trnOrderBookeds,
     this.lapanganPrintLines,
     this.kelasPrintLines,
@@ -193,6 +198,7 @@ class OrderModel {
           : listCreateTicket?.map((e) => e.toJson()).toList(),
       "childNames": childNames,
       "childDobs": childDobs,
+      "childWristbandNos": childWristbandNos,
       "trnOrderBookeds": trnOrderBookeds == null
           ? []
           : trnOrderBookeds!.map((e) => e.toJson()).toList(),

@@ -29,6 +29,11 @@ class UserEntity {
       (locationTicketCodeType ?? '').trim().toUpperCase() == 'BARCODE';
   bool get gelangPakaiBarcode =>
       (locationWristbandCodeType ?? '').trim().toUpperCase() == 'BARCODE';
+
+  /// Lokasi memakai gelang berkartu: form bayar playground meminta nomor gelang
+  /// anak, bukan tanggal lahirnya.
+  bool get pakaiKartuGelang => const {'RFID', 'MIFARE'}
+      .contains((locationTicketCodeType ?? '').trim().toUpperCase());
   int? userUnitId;
   String? unitName;
   int? userRoleid;
