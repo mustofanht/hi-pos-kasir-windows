@@ -111,24 +111,16 @@ class PrintTicketPageController extends GetxController
     );
     listColumnHeader.add(
       CustomTableData(
-        id: 'ticketName',
+        id: 'custName',
         columnName: 'Nama',
         alignment: Alignment.centerLeft,
       ),
     );
     listColumnHeader.add(
       CustomTableData(
-        id: 'locName',
-        columnName: 'Lokasi',
+        id: 'ticketName',
+        columnName: 'Tiket',
         alignment: Alignment.centerLeft,
-      ),
-    );
-    listColumnHeader.add(
-      CustomTableData(
-        id: 'orderSource',
-        columnName: 'Source Order',
-        alignment: Alignment.center,
-        defaultValue: 'Onsite',
       ),
     );
     listColumnHeader.add(
