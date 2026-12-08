@@ -18,6 +18,13 @@ class DisplayUtil {
   /// dibiarkan melempar MissingPluginException dari layar splash.
   bool get _pakaiPresentation => Platform.isAndroid;
 
+  /// Apakah dialog "Menunggu Pembayaran" di layar kasir ikut menampilkan QR.
+  ///
+  /// Android: hanya bila tidak ada layar kedua (tab satu layar). Windows:
+  /// selalu — [displays] di sana selalu kosong karena layar pelanggan berupa
+  /// jendela terpisah, dan kasir tetap perlu melihat QR seperti di tab.
+  bool get tampilkanQrDiKasir => Platform.isWindows || displays.length == 1;
+
   getDisplay() async {
     if (!_pakaiPresentation) return;
     final values = await displayManager.getDisplays();
