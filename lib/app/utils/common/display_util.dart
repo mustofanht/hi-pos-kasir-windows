@@ -54,11 +54,23 @@ class DisplayUtil {
     }
   }
 
+  /// Kunci muatan yang hanya boleh sampai ke layar kedua di perangkat ini.
+  static const String kunciRahasia = 'authToken';
+
+  /// Salinan kiriman tanpa [kunciRahasia], untuk diteruskan lewat server.
+  Object? _tanpaRahasia(Object? data) {
+    if (data is Map && data['value'] is Map && (data['value'] as Map).containsKey(kunciRahasia)) {
+      final value = Map<dynamic, dynamic>.from(data['value'] as Map)..remove(kunciRahasia);
+      return {...data, 'value': value};
+    }
+    return data;
+  }
+
   transferData(Object? data) async {
     // Layar pelanggan di perangkat terpisah (V165) menerima kiriman yang sama,
     // di samping layar kedua bila ada. Tidak ditunggu: jaringan yang lambat
     // tidak boleh menahan kasir.
-    layarPelangganKasir.kirim(data);
+    layarPelangganKasir.kirim(_tanpaRahasia(data));
     if (Platform.isWindows) {
       await layarPelangganWindows.kirim(data);
       return;
@@ -75,7 +87,7 @@ class DisplayUtil {
     if (Platform.isWindows) {
       // Jendela pelanggan dibuka dari menu Setting (atau otomatis saat aplikasi
       // dijalankan); di sini cukup mengirimkan keadaan terakhirnya.
-      layarPelangganKasir.kirim(val);
+      layarPelangganKasir.kirim(_tanpaRahasia(val));
       await layarPelangganWindows.kirim(val);
       return;
     }
