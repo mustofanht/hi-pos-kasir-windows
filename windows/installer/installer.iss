@@ -1,7 +1,7 @@
 #define MyAppName "HI POS"
 #define MyAppVersion "1.0.0"
 #define MyAppPublisher "HI POS"
-#define MyAppExeName "jaya_propertiy.exe"
+#define MyAppExeName "hipos.exe"
 
 [Setup]
 AppId={{B6F1A1B0-6E8B-4B0A-9C1D-5F7A2D9E1234}}
