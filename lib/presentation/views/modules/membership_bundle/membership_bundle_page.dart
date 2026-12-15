@@ -72,7 +72,8 @@ class _DaftarKartu extends StatelessWidget {
         Expanded(
           child: CustomTextBox(
             height: tinggi,
-            margin: EdgeInsets.symmetric(vertical: layoutStyle.defaultMargin / 4),
+            margin:
+                EdgeInsets.symmetric(vertical: layoutStyle.defaultMargin / 4),
             obscureText: false,
             border: Border.all(color: colorStyle.grey, width: 1),
             borderRadius: BorderRadius.circular(layoutStyle.defaultMargin / 2),
@@ -284,7 +285,7 @@ class _PilihPaket extends StatelessWidget {
         Expanded(
           child: Center(
             child: Text(
-              'Membership Bundle',
+              'Membership Apps',
               style: textStyle.blackText.copyWith(
                 fontSize: fontSize.title,
                 fontWeight: fontWeight.bold,
@@ -379,13 +380,20 @@ class _PilihPaket extends StatelessWidget {
         child: const CustomEmptyData(),
       );
     }
-    return GridView.count(
+    // Selalu 3 kartu per baris. Lebar area ini hanya dua pertiga layar (sisanya
+    // cart), jadi batas lebar layar sebelumnya membuat kebanyakan perangkat
+    // hanya mendapat 2 kartu. Tinggi dibuat tetap agar kartu tidak ikut
+    // memendek saat lebarnya menyempit.
+    return GridView.builder(
       padding: EdgeInsets.all(layoutStyle.defaultMargin),
-      crossAxisCount: layoutStyle.screenWidth > 1200 ? 3 : 2,
-      crossAxisSpacing: 10,
-      mainAxisSpacing: 10,
-      childAspectRatio: 0.95,
-      children: controller.paketList.map(_kartuPaket).toList(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
+        mainAxisExtent: 260,
+      ),
+      itemCount: controller.paketList.length,
+      itemBuilder: (_, i) => _kartuPaket(controller.paketList[i]),
     );
   }
 
@@ -444,7 +452,7 @@ class _CartBundle extends StatelessWidget {
           ),
           SizedBox(height: layoutStyle.defaultMargin),
           Text(
-            'Pilih paket Membership Bundle',
+            'Pilih paket Membership Apps',
             style: TextStyle(fontSize: fontSize.subtitle),
           ),
         ],
@@ -464,7 +472,7 @@ class _CartBundle extends StatelessWidget {
             ),
           ),
           child: Text(
-            'Membership Bundle',
+            'Membership Apps',
             style: TextStyle(fontSize: fontSize.subtitle),
           ),
         ),
@@ -477,11 +485,34 @@ class _CartBundle extends StatelessWidget {
               'Rp.${common.currencyFormat(p.mbPrice ?? 0)}',
               style: textStyle.blackText,
             ),
-            IconButton(
-              tooltip: 'Hapus',
-              visualDensity: VisualDensity.compact,
+            // Ikon trash yang sama dengan cart tiket biasa. Tidak ada tombol
+            // tambah: satu transaksi hanya untuk satu pendaftar.
+            CustomButton(
               onPressed: controller.hapusDariCart,
-              icon: Icon(Icons.close, color: colorStyle.red),
+              margin: EdgeInsets.symmetric(
+                horizontal: layoutStyle.defaultMargin / 10,
+              ),
+              style: ButtonStyle(
+                backgroundColor:
+                    MaterialStateProperty.all<Color>(colorStyle.transparent),
+                foregroundColor:
+                    MaterialStateProperty.all<Color>(colorStyle.transparent),
+                overlayColor:
+                    MaterialStateProperty.all<Color>(colorStyle.transparent),
+                side: MaterialStateProperty.all<BorderSide>(
+                  BorderSide(color: colorStyle.transparent, width: 1),
+                ),
+                padding: MaterialStateProperty.all<EdgeInsetsGeometry>(
+                  const EdgeInsets.all(0),
+                ),
+                elevation: MaterialStateProperty.all<double>(0),
+              ),
+              label: Image.asset(
+                assetsConstant.icDelete,
+                fit: BoxFit.contain,
+              ),
+              width: layoutStyle.blockHorizontal * 3,
+              height: layoutStyle.blockVertical * 5,
             ),
           ],
         ),
@@ -549,7 +580,8 @@ class _CartBundle extends StatelessWidget {
                     );
                   },
                   style: ButtonStyle(
-                    backgroundColor: MaterialStateProperty.all(colorStyle.white),
+                    backgroundColor:
+                        MaterialStateProperty.all(colorStyle.white),
                     foregroundColor: MaterialStateProperty.all(colorStyle.red),
                     overlayColor: MaterialStateProperty.all(
                         colorStyle.red.withOpacity(0.1)),
@@ -574,7 +606,8 @@ class _CartBundle extends StatelessWidget {
                   style: ButtonStyle(
                     backgroundColor: MaterialStateProperty.all(
                         adaIsi ? colorStyle.primary : colorStyle.grey),
-                    foregroundColor: MaterialStateProperty.all(colorStyle.white),
+                    foregroundColor:
+                        MaterialStateProperty.all(colorStyle.white),
                     elevation: MaterialStateProperty.all(0),
                   ),
                   label: const Text('Bayar'),
@@ -599,7 +632,8 @@ class _CartBundle extends StatelessWidget {
           children: [
             Container(
               height: 50,
-              padding: EdgeInsets.symmetric(horizontal: layoutStyle.defaultMargin),
+              padding:
+                  EdgeInsets.symmetric(horizontal: layoutStyle.defaultMargin),
               alignment: Alignment.centerLeft,
               child: Text(
                 'PENDAFTARAN',

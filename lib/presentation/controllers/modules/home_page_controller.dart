@@ -160,14 +160,14 @@ class HomePageController extends GetxController {
         id: 2, name: 'Bukti\nPembayaran', icon: Icons.receipt_long_outlined),
     MenuItem(id: 3, name: 'Cek\nOrder', icon: Icons.confirmation_num_outlined),
     MenuItem(id: 4, name: 'Member', icon: Icons.person),
-    MenuItem(
-        id: 10, name: 'Membership\nBundle', icon: Icons.card_membership),
+    MenuItem(id: 10, name: 'Membership\nApps', icon: Icons.card_membership),
     MenuItem(id: 5, name: 'Shift', icon: Icons.confirmation_num_outlined),
     MenuItem(id: 6, name: 'Pengaturan', icon: Icons.settings),
     // Poin 5 & 9 (PRD gate). Ditaruh sebelum Logout supaya tombol keluar tetap
     // paling bawah — kasir terbiasa menekan yang paling bawah untuk logout.
     MenuItem(id: 8, name: 'TakeOut', icon: Icons.logout_outlined),
-    MenuItem(id: 9, name: 'Keluar\nManual', icon: Icons.door_front_door_outlined),
+    MenuItem(
+        id: 9, name: 'Keluar\nManual', icon: Icons.door_front_door_outlined),
     MenuItem(id: 7, name: 'Logout', icon: Icons.logout),
   ];
 
@@ -216,7 +216,8 @@ class HomePageController extends GetxController {
       logger.safeLog(e);
       gagal = true;
     }
-    final adaPlayground = gagal || kategori.isEmpty || kategori.contains('PLGRD');
+    final adaPlayground =
+        gagal || kategori.isEmpty || kategori.contains('PLGRD');
     menuItems.assignAll(_semuaMenu.where((m) {
       if (_menuKhususPlayground.contains(m.id)) return adaPlayground;
       if (m.id == _menuMembershipBundle) return adaBundle;
