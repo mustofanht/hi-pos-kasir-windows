@@ -469,6 +469,21 @@ class SaleCartPageController extends GetxController {
     if (ticket.ticketId != null) {
       await _muatAturanBundle(ticket.ticketId!, segarkan: true);
     }
+    // Pemeriksaan "tiket sudah ada di keranjang" di pemanggil dilakukan SEBELUM
+    // await di atas. Dua ketukan cepat pada tiket yang sama sama-sama melihat
+    // keranjang belum berisi tiket itu, lalu sama-sama menambah baris baru →
+    // dua baris tiket id sama, padahal backend hanya menyimpan satu baris per
+    // (order, tiket) sehingga baris kedua menimpa yang pertama (bayar 2 tiket,
+    // QR hanya 1). Maka diperiksa ulang SETELAH await; tanpa await antara
+    // pemeriksaan ini dan ticketList.add, jadi tidak bisa disela ketukan lain.
+    final CartTicket? sudahAda = ticket.ticketId == null
+        ? null
+        : ticketList.firstWhereOrNull(
+            (e) => e.ticket?.ticketId == ticket.ticketId);
+    if (sudahAda != null) {
+      await addTicketCart(sudahAda);
+      return;
+    }
     ticketList.add(
       CartTicket(
         qtyOrder: ticket.ticketMinimum,

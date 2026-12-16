@@ -56,7 +56,8 @@ class PrintTicketPage extends StatelessWidget {
           // colorBox: (val == 'C' ? colorStyle.green : colorStyle.grey),
         );
       } else {
-        return Text(element.defaultValue ?? val);
+        return Text(element.defaultValue ??
+            (entity.toJson()[id] == null ? '' : val));
       }
     }
 

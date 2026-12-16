@@ -5,6 +5,7 @@ import 'package:jaya_propertiy/app/utils/common/layar_pelanggan_jarak_jauh.dart'
 import 'package:jaya_propertiy/app/utils/common/logger_util.dart';
 import 'package:jaya_propertiy/app/utils/common/session_util.dart';
 import 'package:jaya_propertiy/data/services/main_service.dart';
+import 'package:jaya_propertiy/domain/entities/auth/auth_token.dart';
 import 'package:jaya_propertiy/domain/entities/survey/survey_reason_entity.dart';
 
 /// Survei kepuasan pelanggan di layar pelanggan.
@@ -53,6 +54,12 @@ class CustomerSurveyController extends GetxController {
 
   String? _orderNo;
   String? _kasir;
+
+  /// Sesi kasir yang dibawa kiriman survei. Jendela layar pelanggan extend
+  /// punya cache penyimpanan sendiri yang basi (dibaca saat jendela dibuka,
+  /// sebelum kasir login), jadi sesi dari penyimpanan di sini bisa kosong.
+  String? _token;
+  int? _locationId;
   Timer? _timerTutup;
   Timer? _timerDiam;
 
@@ -64,9 +71,16 @@ class CustomerSurveyController extends GetxController {
   }
 
   /// Dipanggil saat pembayaran dinyatakan berhasil di layar pelanggan.
-  Future<void> buka({String? orderNo, String? kasir}) async {
+  Future<void> buka({
+    String? orderNo,
+    String? kasir,
+    String? token,
+    int? locationId,
+  }) async {
     _orderNo = orderNo;
     _kasir = kasir;
+    _token = (token == null || token.isEmpty) ? null : token;
+    _locationId = locationId;
     rating.value = null;
     reasonCode.value = null;
     selesai.value = false;
@@ -122,7 +136,7 @@ class CustomerSurveyController extends GetxController {
       return;
     }
 
-    final locationId = sessionUtil.getLocationId();
+    final locationId = _locationId ?? sessionUtil.getLocationId();
     if (locationId == null) {
       logger.safeLog('SURVEI: lokasi aktif tidak diketahui, jawaban tidak dikirim');
       _tampilkanTerimaKasih();
@@ -131,12 +145,12 @@ class CustomerSurveyController extends GetxController {
 
     try {
       final hasil = await _service.survey.submit(
-        authToken: sessionUtil.getToken(),
+        authToken: _token != null ? AuthToken(token: _token) : sessionUtil.getToken(),
         locationId: locationId,
         rating: nilai,
         reasonCode: reasonCode.value,
         orderNo: _orderNo,
-        cashier: sessionUtil.getUserName(),
+        cashier: _kasir ?? sessionUtil.getUserName(),
       );
       hasil.fold(
         (gagal) => logger.safeLog('SURVEI gagal dikirim : $gagal'),
@@ -170,7 +184,9 @@ class CustomerSurveyController extends GetxController {
       return;
     }
     try {
-      final hasil = await _service.survey.getReasons(authToken: sessionUtil.getToken());
+      final hasil = await _service.survey.getReasons(
+        authToken: _token != null ? AuthToken(token: _token) : sessionUtil.getToken(),
+      );
       hasil.fold(
         (gagal) => logger.safeLog('SURVEI gagal memuat alasan : $gagal'),
         (sukses) => reasons.assignAll(sukses.data ?? []),

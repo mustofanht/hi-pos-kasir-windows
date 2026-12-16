@@ -187,7 +187,22 @@ class LayarPelangganWindows {
       // Jendela sudah ditutup orang lewat tombol X: lupakan penunjuknya supaya
       // pembaruan berikutnya tidak terus mencoba jendela yang tidak ada.
       logger.safeLog('KIRIM KE LAYAR PELANGGAN GAGAL : $e');
-      _windowId = null;
+      // Kiriman yang gagal belum tentu berarti jendelanya sudah tertutup:
+      // kesalahan di dalam halaman pelanggan juga sampai ke sini sebagai
+      // pengecualian. Melupakan jendela yang masih terbuka membuat tombol
+      // "Nyalakan" aktif lagi dan seluruh kiriman berikutnya (keranjang)
+      // dibuang diam-diam. Jendela hanya dilupakan bila memang sudah tidak ada.
+      if (!await _masihAda(id)) {
+        _windowId = null;
+      }
+    }
+  }
+
+  Future<bool> _masihAda(int id) async {
+    try {
+      return (await DesktopMultiWindow.getAllSubWindowIds()).contains(id);
+    } catch (_) {
+      return false;
     }
   }
 
@@ -236,7 +251,13 @@ class LayarPelangganWindows {
       (MethodCall call, int fromWindowId) async {
         if (call.method != metodeKirim) return null;
         final mentah = call.arguments;
-        await onData(mentah is String ? jsonDecode(mentah) : mentah);
+        try {
+          await onData(mentah is String ? jsonDecode(mentah) : mentah);
+        } catch (e, s) {
+          // Satu kiriman yang gagal diproses tidak boleh membuat kasir mengira
+          // jendela ini mati; cukup dicatat, kiriman berikutnya tetap diterima.
+          logger.safeLog('LAYAR PELANGGAN gagal memproses kiriman : $e\n$s');
+        }
         return null;
       },
     );

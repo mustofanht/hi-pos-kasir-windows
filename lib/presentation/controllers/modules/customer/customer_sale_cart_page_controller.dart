@@ -141,6 +141,9 @@ class CustomerSaleCartPageController extends GetxController {
             CustomerSurveyController.instance.buka(
               orderNo: customerDisplay.value!['orderNo']?.toString(),
               kasir: customerDisplay.value!['cashier']?.toString(),
+              token: customerDisplay.value!['authToken']?.toString(),
+              locationId: int.tryParse(
+                  customerDisplay.value!['locationId']?.toString() ?? ''),
             );
           } else if (customerDisplay.key == aksiPromoJarakJauh) {
             // Hanya dikirim ke tablet layar pelanggan terpisah.

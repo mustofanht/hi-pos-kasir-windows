@@ -18,6 +18,13 @@ class DisplayUtil {
   /// dibiarkan melempar MissingPluginException dari layar splash.
   bool get _pakaiPresentation => Platform.isAndroid;
 
+  /// Apakah dialog "Menunggu Pembayaran" di layar kasir ikut menampilkan QR.
+  ///
+  /// Android: hanya bila tidak ada layar kedua (tab satu layar). Windows:
+  /// selalu — [displays] di sana selalu kosong karena layar pelanggan berupa
+  /// jendela terpisah, dan kasir tetap perlu melihat QR seperti di tab.
+  bool get tampilkanQrDiKasir => Platform.isWindows || displays.length == 1;
+
   getDisplay() async {
     if (!_pakaiPresentation) return;
     final values = await displayManager.getDisplays();
@@ -47,11 +54,23 @@ class DisplayUtil {
     }
   }
 
+  /// Kunci muatan yang hanya boleh sampai ke layar kedua di perangkat ini.
+  static const String kunciRahasia = 'authToken';
+
+  /// Salinan kiriman tanpa [kunciRahasia], untuk diteruskan lewat server.
+  Object? _tanpaRahasia(Object? data) {
+    if (data is Map && data['value'] is Map && (data['value'] as Map).containsKey(kunciRahasia)) {
+      final value = Map<dynamic, dynamic>.from(data['value'] as Map)..remove(kunciRahasia);
+      return {...data, 'value': value};
+    }
+    return data;
+  }
+
   transferData(Object? data) async {
     // Layar pelanggan di perangkat terpisah (V165) menerima kiriman yang sama,
     // di samping layar kedua bila ada. Tidak ditunggu: jaringan yang lambat
     // tidak boleh menahan kasir.
-    layarPelangganKasir.kirim(data);
+    layarPelangganKasir.kirim(_tanpaRahasia(data));
     if (Platform.isWindows) {
       await layarPelangganWindows.kirim(data);
       return;
@@ -68,7 +87,7 @@ class DisplayUtil {
     if (Platform.isWindows) {
       // Jendela pelanggan dibuka dari menu Setting (atau otomatis saat aplikasi
       // dijalankan); di sini cukup mengirimkan keadaan terakhirnya.
-      layarPelangganKasir.kirim(val);
+      layarPelangganKasir.kirim(_tanpaRahasia(val));
       await layarPelangganWindows.kirim(val);
       return;
     }

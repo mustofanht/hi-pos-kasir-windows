@@ -15,6 +15,7 @@ import 'package:jaya_propertiy/domain/entities/shift/shift_detail_entity.dart';
 import 'package:jaya_propertiy/presentation/components/custom_alert.dart';
 import 'package:jaya_propertiy/presentation/components/custom_dialog.dart';
 import 'package:jaya_propertiy/presentation/controllers/modules/member/member_page_controller.dart';
+import 'package:jaya_propertiy/presentation/controllers/modules/membership_bundle/membership_bundle_page_controller.dart';
 import 'package:jaya_propertiy/presentation/controllers/modules/print_ticket/print_ticket_detail_page_controller.dart';
 import 'package:jaya_propertiy/presentation/controllers/modules/print_ticket/print_ticket_page_controller.dart';
 import 'package:jaya_propertiy/presentation/controllers/modules/proofofpayment/bukti_pembayaran_page_controller.dart';
@@ -30,6 +31,7 @@ import 'package:jaya_propertiy/presentation/controllers/modules/gate/take_out_pa
 import 'package:jaya_propertiy/presentation/controllers/modules/setting/setting_page_controller.dart';
 import 'package:jaya_propertiy/presentation/controllers/modules/shift/shift_page_controller.dart';
 import 'package:jaya_propertiy/presentation/views/modules/member/member_page.dart';
+import 'package:jaya_propertiy/presentation/views/modules/membership_bundle/membership_bundle_page.dart';
 import 'package:jaya_propertiy/presentation/views/modules/print_ticket/print_ticket_page.dart';
 import 'package:jaya_propertiy/presentation/views/modules/proofofpayment/bukti_pembayaran_page.dart';
 import 'package:jaya_propertiy/presentation/views/modules/sale_page.dart';
@@ -158,49 +160,69 @@ class HomePageController extends GetxController {
         id: 2, name: 'Bukti\nPembayaran', icon: Icons.receipt_long_outlined),
     MenuItem(id: 3, name: 'Cek\nOrder', icon: Icons.confirmation_num_outlined),
     MenuItem(id: 4, name: 'Member', icon: Icons.person),
+    MenuItem(id: 10, name: 'Membership\nApps', icon: Icons.card_membership),
     MenuItem(id: 5, name: 'Shift', icon: Icons.confirmation_num_outlined),
     MenuItem(id: 6, name: 'Pengaturan', icon: Icons.settings),
     // Poin 5 & 9 (PRD gate). Ditaruh sebelum Logout supaya tombol keluar tetap
     // paling bawah — kasir terbiasa menekan yang paling bawah untuk logout.
     MenuItem(id: 8, name: 'TakeOut', icon: Icons.logout_outlined),
-    MenuItem(id: 9, name: 'Keluar\nManual', icon: Icons.door_front_door_outlined),
+    MenuItem(
+        id: 9, name: 'Keluar\nManual', icon: Icons.door_front_door_outlined),
     MenuItem(id: 7, name: 'Logout', icon: Icons.logout),
   ];
 
   /// Menu gate (TakeOut & Keluar Manual) hanya dipakai di playground.
   static const _menuKhususPlayground = {8, 9};
 
+  /// Menu Membership Bundle: hanya bila Master Lokasi menyalakan
+  /// "Tampilkan Membership Bundle di Kasir" (V184) di salah satu lokasi kasir.
+  static const _menuMembershipBundle = 10;
+
   /// Disembunyikan dulu sampai kategori lokasi terbaca, supaya menu gate tidak
   /// sempat muncul lalu hilang di lokasi non-playground.
   final RxList<MenuItem> menuItems = _semuaMenu
-      .where((m) => !_menuKhususPlayground.contains(m.id))
+      .where((m) =>
+          !_menuKhususPlayground.contains(m.id) &&
+          m.id != _menuMembershipBundle)
       .toList()
       .obs;
 
   /// Menampilkan TakeOut & Keluar Manual hanya bila salah satu lokasi kasir
   /// berkategori Playground (PLGRD). Kalau kategori gagal dimuat, semua menu
   /// ditampilkan supaya kasir playground tidak kehilangan menu gate.
+  ///
+  /// Menu Membership Bundle sebaliknya tetap tersembunyi bila lokasi gagal
+  /// dimuat: menu itu bukan alat kerja wajib kasir, jadi lebih aman tidak muncul
+  /// di lokasi yang tidak memakainya.
   Future<void> _sesuaikanMenuKategori() async {
     final Set<String> kategori = {};
     bool gagal = false;
+    bool adaBundle = false;
     try {
       for (final locId in sessionUtil.getLocationIdListForQuery()) {
-        final hasil = await _service.auth.getKategoriLokasi(
+        final hasil = await _service.auth.getInfoMenuLokasi(
           authToken: _authToken,
           locId: locId,
         );
         hasil.fold((l) {
           logger.safeLog('Kategori lokasi $locId gagal dimuat : $l');
           gagal = true;
-        }, (r) => kategori.addAll(r));
+        }, (r) {
+          kategori.addAll(r.kategori);
+          if (r.bundleKasir) adaBundle = true;
+        });
       }
     } catch (e) {
       logger.safeLog(e);
       gagal = true;
     }
-    final adaPlayground = gagal || kategori.isEmpty || kategori.contains('PLGRD');
-    menuItems.assignAll(_semuaMenu
-        .where((m) => adaPlayground || !_menuKhususPlayground.contains(m.id)));
+    final adaPlayground =
+        gagal || kategori.isEmpty || kategori.contains('PLGRD');
+    menuItems.assignAll(_semuaMenu.where((m) {
+      if (_menuKhususPlayground.contains(m.id)) return adaPlayground;
+      if (m.id == _menuMembershipBundle) return adaBundle;
+      return true;
+    }));
   }
 
   Future<void> onSelectedMenu(MenuItem menu) async {
@@ -275,6 +297,7 @@ class HomePageController extends GetxController {
     Get.delete<PrintTicketDetailPageController>();
     Get.delete<ShiftPageController>();
     Get.delete<SettingPageController>();
+    Get.delete<MembershipBundlePageController>();
     switch (menuId) {
       case 1:
         Get.lazyPut(() => SalePageController());
@@ -302,6 +325,9 @@ class HomePageController extends GetxController {
         break;
       case 8:
         Get.lazyPut(() => TakeOutPageController());
+        break;
+      case 10:
+        Get.lazyPut(() => MembershipBundlePageController());
         break;
       case 9:
         Get.lazyPut(() => ManualExitPageController());
@@ -436,6 +462,8 @@ class HomePageController extends GetxController {
         return const TakeOutPage();
       case 9:
         return const ManualExitPage();
+      case 10:
+        return const MembershipBundlePage();
       case 7:
         return null;
       default:

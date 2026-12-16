@@ -13,6 +13,7 @@ class VwOrderEntity {
   String? unitName;
   String? unitId;
   String? statusCetak;
+  String? custName;
 
   VwOrderEntity({
     this.orderNumber,
@@ -29,6 +30,7 @@ class VwOrderEntity {
     this.unitName,
     this.unitId,
     this.statusCetak,
+    this.custName,
   });
 
   factory VwOrderEntity.fromJson(Map<String, dynamic> json) {
@@ -49,6 +51,7 @@ class VwOrderEntity {
       unitName: json['unitName'],
       unitId: json['unitId'],
       statusCetak: json['statusCetak'],
+      custName: json['custName'],
     );
   }
 
@@ -68,6 +71,7 @@ class VwOrderEntity {
       'unitName': unitName,
       'unitId': unitId,
       'statusCetak': statusCetak,
+      'custName': custName,
     };
   }
 }
