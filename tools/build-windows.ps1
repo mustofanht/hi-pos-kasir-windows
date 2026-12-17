@@ -62,7 +62,7 @@ trap {
 }
 
 $BuildBranch   = 'enhance-hipos-windows'
-$SourceBranch  = 'hipos/enhance-hipos'
+$SourceBranch  = 'hipos/seedandsow'
 $WorkflowFile  = 'build-windows.yml'
 $ActionsUrl    = 'https://github.com/mustofanht/hi-pos-kasir-windows/actions'
 
