@@ -30,8 +30,6 @@ extension EnvironmentExt on Environment {
 
 /// Environment aktif ditentukan SAAT BUILD lewat: --dart-define=ENV=<nilai>
 /// Contoh: --dart-define=ENV=production  |  --dart-define=ENV=dev
-/// Tanpa flag (mis. `flutter run` biasa) default-nya `dev`, jadi
-/// development tidak akan pernah nyasar ke server produksi.
 Environment resolveEnvironment() {
   const env = String.fromEnvironment('ENV', defaultValue: 'dev');
   switch (env) {
