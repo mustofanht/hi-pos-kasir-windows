@@ -88,6 +88,46 @@ class _SalePaymentPageState extends State<SalePaymentPage> {
       );
     }
 
+    // Lokasi RFID/MIFARE. Reader kartu mengetik nomornya lalu menekan Enter,
+    // jadi Enter diarahkan ke kotak berikutnya.
+    Widget kotakGelang(String label, TextEditingController isian) {
+      return CustomTextBox(
+        height: layoutStyle.blockVertical * 6.5,
+        margin: EdgeInsets.symmetric(
+          horizontal: layoutStyle.defaultMargin,
+          vertical: layoutStyle.defaultMargin / 4,
+        ),
+        obscureText: false,
+        border: Border.all(
+          color: colorStyle.grey,
+          width: 1,
+        ),
+        borderRadius: BorderRadius.circular(
+          layoutStyle.defaultMargin / 2,
+        ),
+        label: Text(
+          label,
+          style: textStyle.greyText.copyWith(
+            fontSize: fontSize.small,
+          ),
+        ),
+        controller: isian,
+        decoration: InputDecoration(
+          hintText: 'Tap / tulis no gelang',
+          hintStyle: textStyle.greyText,
+          border: InputBorder.none,
+        ),
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.next,
+        maxLength: 50,
+      );
+    }
+
+    Widget kotakNoGelang(SaleCartPageController cart, int i) => kotakGelang(
+          'No Gelang Anak ${i + 1}',
+          cart.childWristbandControllerAt(i),
+        );
+
     Widget cardPayment(CustomIdNameEntity element) {
       if (element.id == null) {
         return Container();
@@ -543,7 +583,8 @@ class _SalePaymentPageState extends State<SalePaymentPage> {
                                   autoRemove: false,
                                   builder: (cart) {
                                     if (!cart.needChildNames ||
-                                        !cart.applyNameForAll.value) {
+                                        !cart.applyNameForAll.value ||
+                                        cart.pakaiNoGelang) {
                                       return const SizedBox.shrink();
                                     }
                                     return kotakTanggalLahir(
@@ -555,36 +596,59 @@ class _SalePaymentPageState extends State<SalePaymentPage> {
                                     );
                                   },
                                 ),
-                                CustomTextBox(
-                                  height: layoutStyle.blockVertical * 6.5,
-                                  margin: EdgeInsets.symmetric(
-                                    horizontal: layoutStyle.defaultMargin,
-                                    vertical: layoutStyle.defaultMargin / 4,
-                                  ),
-                                  obscureText: false,
-                                  border: Border.all(
-                                    color: colorStyle.grey,
-                                    width: 1,
-                                  ),
-                                  borderRadius: BorderRadius.circular(
-                                    layoutStyle.defaultMargin / 2,
-                                  ),
-                                  label: Text(
-                                    'Alamat/Lokasi',
-                                    style: textStyle.greyText.copyWith(
-                                      fontSize: fontSize.small,
-                                    ),
-                                  ),
-                                  controller: controller.alamatController,
-                                  decoration: InputDecoration(
-                                    hintText: 'Tulis Alamat/Lokasi',
-                                    hintStyle: textStyle.greyText,
-                                    border: InputBorder.none,
-                                  ),
-                                  onChanged: (val) {
-                                    logger.safeLog(val);
+                                // Playground di lokasi RFID/MIFARE: Alamat/Lokasi diganti
+                                // no gelang pendamping. Selain itu tetap Alamat/Lokasi.
+                                GetBuilder<SaleCartPageController>(
+                                  autoRemove: false,
+                                  builder: (cart) {
+                                    if (cart.pakaiNoGelangPendamping) {
+                                      return Column(
+                                        children: [
+                                          // Nomornya mengikuti "Nama Anak N" yang
+                                          // didampingi.
+                                          for (final i in cart.posisiPendamping)
+                                            kotakGelang(
+                                              cart.playgroundTicketQty == 1
+                                                  ? 'No Gelang Pendamping'
+                                                  : 'No Gelang Pendamping ${i + 1}',
+                                              cart.companionWristbandControllerAt(
+                                                  i),
+                                            ),
+                                        ],
+                                      );
+                                    }
+                                    return CustomTextBox(
+                                      height: layoutStyle.blockVertical * 6.5,
+                                      margin: EdgeInsets.symmetric(
+                                        horizontal: layoutStyle.defaultMargin,
+                                        vertical: layoutStyle.defaultMargin / 4,
+                                      ),
+                                      obscureText: false,
+                                      border: Border.all(
+                                        color: colorStyle.grey,
+                                        width: 1,
+                                      ),
+                                      borderRadius: BorderRadius.circular(
+                                        layoutStyle.defaultMargin / 2,
+                                      ),
+                                      label: Text(
+                                        'Alamat/Lokasi',
+                                        style: textStyle.greyText.copyWith(
+                                          fontSize: fontSize.small,
+                                        ),
+                                      ),
+                                      controller: controller.alamatController,
+                                      decoration: InputDecoration(
+                                        hintText: 'Tulis Alamat/Lokasi',
+                                        hintStyle: textStyle.greyText,
+                                        border: InputBorder.none,
+                                      ),
+                                      onChanged: (val) {
+                                        logger.safeLog(val);
+                                      },
+                                      keyboardType: TextInputType.text,
+                                    );
                                   },
-                                  keyboardType: TextInputType.text,
                                 ),
                                 CustomTextBox(
                                   height: layoutStyle.blockVertical * 6.5,
@@ -861,15 +925,24 @@ class _SalePaymentPageState extends State<SalePaymentPage> {
                                         ),
                                       ),
                                       Expanded(
-                                        child: kotakTanggalLahir(
-                                          label: 'Tgl Lahir ${i + 1}',
-                                          nilai: cart.childDobAt(i),
-                                          onPilih: (nilai) =>
-                                              cart.setChildDob(i, nilai),
-                                        ),
+                                        child: cart.pakaiNoGelang
+                                            ? kotakNoGelang(cart, i)
+                                            : kotakTanggalLahir(
+                                                label: 'Tgl Lahir ${i + 1}',
+                                                nilai: cart.childDobAt(i),
+                                                onPilih: (nilai) =>
+                                                    cart.setChildDob(i, nilai),
+                                              ),
                                       ),
                                     ],
                                   ),
+                                ),
+                              // "Sama untuk semua" hanya menyamakan nama; tiap
+                              // anak tetap memakai gelangnya sendiri.
+                              if (samaSemua && cart.pakaiNoGelang)
+                                ...List.generate(
+                                  cart.playgroundTicketQty,
+                                  (i) => kotakNoGelang(cart, i),
                                 ),
                               SizedBox(height: layoutStyle.defaultMargin / 2),
                             ],

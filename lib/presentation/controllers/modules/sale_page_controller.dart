@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:jaya_propertiy/app/utils/common/date_time_util.dart';
 import 'package:jaya_propertiy/app/utils/common/display_util.dart';
 import 'package:jaya_propertiy/app/utils/common/logger_util.dart';
+import 'package:jaya_propertiy/app/utils/common/no_gelang_util.dart';
 import 'package:jaya_propertiy/app/utils/common/ribuan_input_formatter.dart';
 import 'package:jaya_propertiy/app/utils/common/session_util.dart';
 import 'package:jaya_propertiy/app/utils/constant/string_constant.dart';
@@ -469,6 +470,18 @@ class SalePageController extends GetxController
         );
       }
     }
+    if (isValid && saleCart.needChildNames && saleCart.pakaiNoGelang) {
+      if (noGelangUtil.adaGanda([
+        ...saleCart.childWristbandNos,
+        ...saleCart.companionWristbandNos,
+      ])) {
+        isValid = false;
+        alert.error(
+          'No Gelang Ganda',
+          'Satu nomor gelang diisi untuk lebih dari satu orang.',
+        );
+      }
+    }
     return isValid;
   }
 
@@ -869,7 +882,15 @@ class SalePageController extends GetxController
       orderReffno: null,
       orderMemberNo: memberNo.text,
       orderTotalItem: countTotal,
-      custAddres: alamatController.text.isEmpty ? ' ' : alamatController.text,
+      // Saat kotaknya diganti no gelang pendamping, sisa ketikan alamat yang
+      // sudah tersembunyi tidak ikut terkirim.
+      custAddres: saleCartPageController.pakaiNoGelangPendamping ||
+              alamatController.text.isEmpty
+          ? ' '
+          : alamatController.text,
+      companionWristbandNos: saleCartPageController.pakaiNoGelangPendamping
+          ? saleCartPageController.companionWristbandNos
+          : null,
       orderVoucherDesc:
           keteranganVoucher.text.isEmpty ? ' ' : keteranganVoucher.text,
       // orderTotalItem: totalOrderQty.value,
@@ -890,8 +911,13 @@ class SalePageController extends GetxController
           ? saleCartPageController.childNames
           : null,
       // Tanggal lahir anak (opsional) — urut & sepanjang childNames.
-      childDobs: saleCartPageController.needChildNames
+      childDobs: saleCartPageController.needChildNames &&
+              !saleCartPageController.pakaiNoGelang
           ? saleCartPageController.childDobs
+          : null,
+      childWristbandNos: saleCartPageController.needChildNames &&
+              saleCartPageController.pakaiNoGelang
+          ? saleCartPageController.childWristbandNos
           : null,
       trnOrderBookeds: listBooked,
       lapanganPrintLines: listBookedPrint,

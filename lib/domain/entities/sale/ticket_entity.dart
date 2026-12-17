@@ -51,6 +51,8 @@ class TicketEntity {
   /// 'Y' = tiket dipakai tanpa dipindai (Setup Tiket → Aktivasi di TV: Tanpa
   /// Scan). Lihat [tanpaScan].
   String? ticketFlAutoActive;
+  /// 'N' = tiket tidak menerbitkan QR pendamping. Lihat [pakaiPendamping].
+  String? ticketFlPendamping;
   // Kategori tiket (setup transaction) untuk membedakan setup per kategori pada
   // satu lokasi multi-kategori, mis. KLMRG/LPNGN/WC.
   String? ticketCategory;
@@ -86,6 +88,10 @@ class TicketEntity {
   /// Kosong berarti perlu scan, mengikuti bawaan setupnya.
   bool get tanpaScan => (ticketFlAutoActive ?? '').trim().toUpperCase() == 'Y';
 
+  /// Kosong berarti memakai pendamping, sama dengan aturan server.
+  bool get pakaiPendamping =>
+      (ticketFlPendamping ?? '').trim().toUpperCase() != 'N';
+
   TicketEntity({
     this.ticketId,
     this.ticketName,
@@ -100,6 +106,7 @@ class TicketEntity {
     this.ticketDays,
     this.ticketFlLapangan,
     this.ticketFlAutoActive,
+    this.ticketFlPendamping,
     this.ticketCategory,
     this.ticketPriceTimes,
   });
@@ -120,6 +127,7 @@ class TicketEntity {
       pathImg = json['pathImg'];
       ticketFlLapangan = json['ticketFlLapangan'];
       ticketFlAutoActive = json['ticketFlAutoActive'];
+      ticketFlPendamping = json['ticketFlPendamping'];
       ticketCategory = json['ticketCategory'];
 
       if (json['ticketDays'] != null) {
@@ -159,6 +167,7 @@ class TicketEntity {
       "ticketDays": ticketDays?.toJson(),
       "ticketFlLapangan": ticketFlLapangan,
       "ticketFlAutoActive": ticketFlAutoActive,
+      "ticketFlPendamping": ticketFlPendamping,
       "ticketCategory": ticketCategory,
       "ticketPriceTimes": ticketPriceTimes?.map((v) => v.toJson()).toList(),
     };

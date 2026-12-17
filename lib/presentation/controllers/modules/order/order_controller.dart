@@ -44,7 +44,7 @@ class OrderController extends GetxController {
       await displayUtil.getDisplay();
       logger.safeLog('QR CODE : ${body.qrCode}');
       logger.safeLog('DISPLAY L : ${displayUtil.displays.length}');
-      if (displayUtil.displays.length == 1) {
+      if (displayUtil.tampilkanQrDiKasir) {
         await displayUtil.updateSecondDisplay(
           CustomerDisplay(
             key: CustomerDisplayAction.PAYMENT,
@@ -199,7 +199,7 @@ class OrderController extends GetxController {
       body.qrCode = legQris!.qrisUrl;
 
       await displayUtil.getDisplay();
-      if (displayUtil.displays.length == 1) {
+      if (displayUtil.tampilkanQrDiKasir) {
         await displayUtil.updateSecondDisplay(
           CustomerDisplay(
             key: CustomerDisplayAction.PAYMENT,

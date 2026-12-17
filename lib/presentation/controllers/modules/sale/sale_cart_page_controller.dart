@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:jaya_propertiy/app/utils/common/app_common.dart';
 import 'package:jaya_propertiy/app/utils/common/display_util.dart';
 import 'package:jaya_propertiy/app/utils/common/logger_util.dart';
+import 'package:jaya_propertiy/app/utils/common/no_gelang_util.dart';
 import 'package:jaya_propertiy/app/utils/common/otorisasi_util.dart';
 import 'package:jaya_propertiy/app/utils/common/tanggal_lahir_util.dart';
 import 'package:jaya_propertiy/app/utils/constant/string_constant.dart';
@@ -243,6 +245,70 @@ class SaleCartPageController extends GetxController {
         nilai: childDobList,
       );
 
+  // Lokasi RFID/MIFARE: isian tanggal lahir diganti nomor gelang anak. Satu
+  // gelang per tiket, juga saat applyNameForAll aktif - nama boleh sama, gelang
+  // tidak.
+  bool pakaiNoGelang = false;
+
+  final List<TextEditingController> childWristbandControllers = [];
+
+  TextEditingController childWristbandControllerAt(int index) {
+    while (childWristbandControllers.length <= index) {
+      childWristbandControllers.add(TextEditingController());
+    }
+    return childWristbandControllers[index];
+  }
+
+  List<String> get childWristbandNos => noGelangUtil.daftar(
+        jumlah: playgroundTicketQty,
+        nilai: childWristbandControllers.map((c) => c.text).toList(),
+      );
+
+  // Lokasi RFID/MIFARE: isian Alamat/Lokasi diganti nomor gelang pendamping,
+  // satu per tiket playground yang berpendamping. Indeksnya sejajar dengan
+  // childNameControllers.
+  final List<TextEditingController> companionWristbandControllers = [];
+
+  TextEditingController companionWristbandControllerAt(int index) {
+    while (companionWristbandControllers.length <= index) {
+      companionWristbandControllers.add(TextEditingController());
+    }
+    return companionWristbandControllers[index];
+  }
+
+  List<int> get posisiPendamping => noGelangUtil.posisiBerpendamping([
+        for (final e in ticketList)
+          if (e.ticket?.isPlayground == true)
+            (qty: e.qtyOrder ?? 0, pendamping: e.ticket!.pakaiPendamping),
+      ]);
+
+  bool get pakaiNoGelangPendamping =>
+      needChildNames && pakaiNoGelang && posisiPendamping.isNotEmpty;
+
+  /// Sepanjang tiket playground; posisi tanpa pendamping dikirim kosong.
+  List<String> get companionWristbandNos {
+    final berpendamping = posisiPendamping.toSet();
+    return noGelangUtil.daftar(
+      jumlah: playgroundTicketQty,
+      nilai: List.generate(
+        playgroundTicketQty,
+        (i) => berpendamping.contains(i)
+            ? companionWristbandControllerAt(i).text
+            : '',
+      ),
+    );
+  }
+
+  /// Dibaca ulang setiap membuka pembayaran, supaya perubahan di back office
+  /// berlaku tanpa logout. Gagal memuat = pilihan terakhir dipertahankan.
+  Future<void> muatJenisKodeLokasi() async {
+    if (!needChildNames) return;
+    final user = await common.getUser(authToken: _authToken);
+    if (user?.locationTicketCodeType == null) return;
+    pakaiNoGelang = user!.pakaiKartuGelang;
+    update();
+  }
+
   bool validateChildNames() {
     if (!needChildNames) return true;
     if (applyNameForAll.value) {
@@ -261,6 +327,14 @@ class SaleCartPageController extends GetxController {
     }
     childNameControllers.clear();
     childDobList.clear();
+    for (final c in childWristbandControllers) {
+      c.dispose();
+    }
+    childWristbandControllers.clear();
+    for (final c in companionWristbandControllers) {
+      c.dispose();
+    }
+    companionWristbandControllers.clear();
   }
 
   // ── Tiket Bundling Merchandise ───────────────────────────────────────────
@@ -394,6 +468,21 @@ class SaleCartPageController extends GetxController {
     // Tiket baru masuk keranjang: selalu pakai aturan bundling terbaru.
     if (ticket.ticketId != null) {
       await _muatAturanBundle(ticket.ticketId!, segarkan: true);
+    }
+    // Pemeriksaan "tiket sudah ada di keranjang" di pemanggil dilakukan SEBELUM
+    // await di atas. Dua ketukan cepat pada tiket yang sama sama-sama melihat
+    // keranjang belum berisi tiket itu, lalu sama-sama menambah baris baru →
+    // dua baris tiket id sama, padahal backend hanya menyimpan satu baris per
+    // (order, tiket) sehingga baris kedua menimpa yang pertama (bayar 2 tiket,
+    // QR hanya 1). Maka diperiksa ulang SETELAH await; tanpa await antara
+    // pemeriksaan ini dan ticketList.add, jadi tidak bisa disela ketukan lain.
+    final CartTicket? sudahAda = ticket.ticketId == null
+        ? null
+        : ticketList.firstWhereOrNull(
+            (e) => e.ticket?.ticketId == ticket.ticketId);
+    if (sudahAda != null) {
+      await addTicketCart(sudahAda);
+      return;
     }
     ticketList.add(
       CartTicket(
@@ -1048,6 +1137,7 @@ class SaleCartPageController extends GetxController {
         );
         return;
       }
+      await muatJenisKodeLokasi();
       salePageController.doPrepared();
       salePageController.totalOrderQty(totalOrderQty.value);
       salePageController.totalOrderAmnt(finalTotalOrderAmt.value);

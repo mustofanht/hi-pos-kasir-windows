@@ -21,6 +21,7 @@ class CustomTextBox extends StatefulWidget {
   final BorderRadiusGeometry borderRadius;
   final Function(String)? onChanged;
   final Function(String)? onSubmit;
+  final TextInputAction? textInputAction;
   final int? maxLength;
   final int? maxLine;
   final bool? isDisabled;
@@ -47,6 +48,7 @@ class CustomTextBox extends StatefulWidget {
     this.borderRadius = BorderRadius.zero,
     this.onChanged,
     this.onSubmit,
+    this.textInputAction,
     this.maxLine = 1,
     this.maxLength,
     this.isReadonly = false,
@@ -111,6 +113,7 @@ class _CustomTextBoxState extends State<CustomTextBox> {
                     controller: widget.controller ?? _controller,
                     obscureText: widget.obscureText,
                     keyboardType: widget.keyboardType,
+                    textInputAction: widget.textInputAction,
                     inputFormatters: widget.inputFormatters,
                     textAlign: widget.textAlign,
                     maxLength: widget.maxLength,

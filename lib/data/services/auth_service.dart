@@ -95,6 +95,18 @@ class AuthService {
     required AuthToken authToken,
     required int locId,
   }) async {
+    final hasil = await getInfoMenuLokasi(authToken: authToken, locId: locId);
+    return hasil.isLeft ? Left(hasil.left) : Right(hasil.right.kategori);
+  }
+
+  /// Kategori lokasi + flag yang menentukan menu sidebar kasir, dari satu
+  /// panggilan `mst_location/{locId}`. `bundleKasir` = Master Lokasi
+  /// menyalakan "Tampilkan Membership Bundle di Kasir" (loc_is_bundle_kasir).
+  Future<Either<String, ({List<String> kategori, bool bundleKasir})>>
+      getInfoMenuLokasi({
+    required AuthToken authToken,
+    required int locId,
+  }) async {
     final uri = source.baseUri(path: "mst_location/$locId");
 
     final response = await http.get(
@@ -120,7 +132,9 @@ class AuthService {
       if (kategori.isEmpty && utama != null && utama.isNotEmpty) {
         kategori.add(utama);
       }
-      return Right(kategori);
+      final bundleKasir =
+          '${data['locIsBundleKasir'] ?? ''}'.trim().toUpperCase() == 'Y';
+      return Right((kategori: kategori, bundleKasir: bundleKasir));
     } else {
       return Left(common.getMetadataMessages(response.body));
     }

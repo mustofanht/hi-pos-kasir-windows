@@ -16,6 +16,7 @@ build_windows_exe:
     - flutter doctor -v
     - if (-not (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
   script:
+    - flutter clean
     - flutter pub get
     - flutter build windows --release
     - New-Item -ItemType Directory -Force -Path "installer_output" | Out-Null

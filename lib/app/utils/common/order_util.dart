@@ -423,6 +423,19 @@ class OrderUtil {
     }
   }
 
+  /// Token & lokasi sesi kasir, untuk layar pelanggan extend.
+  Map<String, dynamic> _kredensialSurvei() {
+    try {
+      return {
+        DisplayUtil.kunciRahasia: sessionUtil.getToken().token,
+        'locationId': sessionUtil.getLocationId(),
+      };
+    } catch (e) {
+      logger.safeLog('SURVEI kredensial sesi tidak terbaca : $e');
+      return {};
+    }
+  }
+
   void mintaSurvei(String? orderNo) {
     Future.delayed(jedaSurvei, () {
       displayUtil.updateSecondDisplay(
@@ -432,6 +445,7 @@ class OrderUtil {
             'orderNo': orderNo,
             // Tablet layar pelanggan terpisah tidak punya sesi kasir.
             'cashier': _namaKasir(),
+            ..._kredensialSurvei(),
           },
         ).toJson(),
       );
