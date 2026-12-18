@@ -57,14 +57,14 @@ jobs:
         shell: pwsh
         run: |
           $release = "build\windows\x64\runner\Release"
-          $redistRoot = Get-ChildItem "C:\Program Files\Microsoft Visual Studio\2022\*\VC\Redist\MSVC" -Directory -ErrorAction SilentlyContinue |
-            Sort-Object FullName | Select-Object -Last 1
-          if (-not $redistRoot) { Write-Warning "Folder VC Redist tidak ditemukan, dilewati"; exit 0 }
-          $crt = Join-Path $redistRoot.FullName "x64\Microsoft.VC143.CRT"
-          if (-not (Test-Path $crt)) { Write-Warning "Folder CRT tidak ditemukan: $crt"; exit 0 }
+          # MSVC\ juga berisi folder "v143" (tanpa DLL), jadi cari folder CRT-nya
+          # langsung di folder versi (14.x) dan ambil versi terbaru.
+          $crt = Resolve-Path "C:\Program Files\Microsoft Visual Studio\2022\*\VC\Redist\MSVC\14.*\x64\Microsoft.VC143.CRT" -ErrorAction SilentlyContinue |
+            Sort-Object { [version]($_.Path -replace '^.*\\MSVC\\([\d.]+)\\.*$', '$1') } | Select-Object -Last 1
+          if (-not $crt) { throw "Folder Microsoft.VC143.CRT tidak ditemukan" }
           foreach ($dll in @("msvcp140.dll","vcruntime140.dll","vcruntime140_1.dll")) {
-            $src = Join-Path $crt $dll
-            if (Test-Path $src) { Copy-Item $src $release -Force; Write-Host "copied $dll" }
+            Copy-Item (Join-Path $crt.Path $dll) $release -Force -ErrorAction Stop
+            Write-Host "copied $dll dari $($crt.Path)"
           }
 
       - name: Siapkan Inno Setup
